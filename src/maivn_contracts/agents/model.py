@@ -706,6 +706,14 @@ class InvokeAgentSpec(BaseModel):
         description='Name the agent is addressed by within this run.',
         examples=['researcher'],
     )
+    agent_id: StrictStr | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "The agent's developer-set id, when it has one. A delegated run executes under "
+            'this id, as the same agent does standalone, and traces show it beside the name.'
+        ),
+    )
     system_prompt: StrictStr | None = Field(
         default=None,
         min_length=1,

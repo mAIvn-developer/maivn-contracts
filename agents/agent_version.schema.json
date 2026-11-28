@@ -315,6 +315,11 @@
           "minLength": 1,
           "description": "Name the agent is addressed by within this runtime."
         },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The agent's developer-set id, when it has one. A delegated run executes under this id, and traces show it beside the name."
+        },
         "system_prompt": {
           "type": "string",
           "minLength": 1,

@@ -149,6 +149,14 @@ class RunConfig(BaseModel):
         min_length=1,
         description='Agent scope this run executes as; required to reach agent-bound memory.',
     )
+    agent_name: StrictStr | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            'Display name of the agent this run executes as. Traces label the run by it, '
+            'with agent_id alongside when the two differ.'
+        ),
+    )
     swarm_id: StrictStr | None = Field(
         default=None,
         min_length=1,

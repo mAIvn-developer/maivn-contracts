@@ -162,6 +162,7 @@ def test_load_run_config_schema_exposes_v1_grounded_defaults() -> None:
         'system_model_choices',
         'planning',
         'agent_id',
+        'agent_name',
         'swarm_id',
         'client_timezone',
         'sdk_deployment_timezone',
@@ -381,3 +382,14 @@ def test_runtime_protocol_accepts_fake_in_memory_implementation() -> None:
     runtime = FakeRuntime()
 
     assert isinstance(runtime, RuntimeProtocol)
+
+
+def test_run_config_carries_an_optional_agent_display_name() -> None:
+    """Traces label a run by its agent name; agent_id stays the scope identity."""
+    base = {'user_id': 'usr-label', 'thread_id': 'thr-label', 'agent_id': 'agt-1'}
+    named = validate_run_config({**base, 'agent_name': 'Researcher'})
+    assert named.agent_name == 'Researcher'
+    assert named.agent_id == 'agt-1'
+    unset = validate_run_config(base)
+    assert unset.agent_name is None
+    assert 'agent_name' not in unset.model_dump(mode='json', exclude_none=True)

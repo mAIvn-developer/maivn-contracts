@@ -44,3 +44,20 @@ def test_nested_member_rejects_unresolved_or_duplicate_agents(agents: list[dict[
                 ],
             },
         )
+
+
+def test_member_carries_an_optional_agent_id_beside_its_name() -> None:
+    """A member with a developer-set id is labelled by name with the id alongside."""
+    member = InvokeAgentSpec.model_validate({'name': 'Researcher', 'agent_id': 'agt-research'})
+    assert member.agent_id == 'agt-research'
+    schema = load_agent_version_schema()
+    jsonschema.validate(
+        member.model_dump(mode='json', exclude_none=True),
+        {'$ref': '#/$defs/invokeAgentSpec', '$defs': schema['$defs']},
+    )
+    # Older SDKs send no id; the field stays absent from the wire.
+    legacy = InvokeAgentSpec.model_validate({'name': 'Researcher'})
+    assert legacy.agent_id is None
+    assert 'agent_id' not in legacy.model_dump(mode='json', exclude_none=True)
+    with pytest.raises(ValidationError):
+        InvokeAgentSpec.model_validate({'name': 'Researcher', 'agent_id': ''})

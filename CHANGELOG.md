@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-11-27
+
+### Added
+- `InvokeAgentSpec.agent_id`, the developer-set id of an inline agent, when it has one. A delegated run executes under that id, as the same agent does standalone. Optional; older SDKs that send only `name` are unaffected.
+- `RunConfig.agent_name`, the display name of the agent a run executes as. Traces label parent and delegated runs by name, with `agent_id` alongside when it differs. Optional; omitted when unset.
+
 ## [0.1.7] - 2026-11-22
 
 ### Added
