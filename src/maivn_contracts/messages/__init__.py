@@ -7,6 +7,12 @@ jsonschema. It does not import any other mAIvn runtime module.
 
 from __future__ import annotations
 
+from maivn_contracts.messages.document_adjustment import (
+    AdjustedDocumentItem,
+    AdjustedDocumentPage,
+    DocumentAdjustmentRequest,
+    DocumentAdjustmentResponse,
+)
 from maivn_contracts.messages.loaders import (
     load_attachment_schema,
     load_message_schema,
@@ -38,10 +44,14 @@ from maivn_contracts.messages.redaction_preview import (
 )
 
 __all__ = [
+    'AdjustedDocumentItem',
+    'AdjustedDocumentPage',
     'Attachment',
     'AttachmentStorageRef',
     'ContentBlock',
     'CoverRegion',
+    'DocumentAdjustmentRequest',
+    'DocumentAdjustmentResponse',
     'DocumentContentBlock',
     'ImageContentBlock',
     'KnownPrivateData',

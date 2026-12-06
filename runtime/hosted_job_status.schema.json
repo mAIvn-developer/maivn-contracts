@@ -1355,6 +1355,19 @@
           "default": null,
           "description": "Reserved private-data field names represented as {_{key}_} placeholders.",
           "title": "Private Data Schema"
+        },
+        "auto_adjust_documents": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Automatically detect document outlines and adjust perspective, skew, and tilt before visual redaction. Omitted/None and True enable adjustment by default; False disables it.",
+          "title": "Auto Adjust Documents"
         }
       },
       "title": "RedactionConfig",

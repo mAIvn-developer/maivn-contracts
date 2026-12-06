@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 
+from maivn_contracts.messages.document_adjustment import (
+    AdjustedDocumentPage,  # noqa: TC001 - Pydantic resolves nested models at runtime.
+)
 from maivn_contracts.messages.model import (
     Attachment,  # noqa: TC001 - Pydantic resolves nested models at runtime.
     CoverRegion,  # noqa: TC001
@@ -41,6 +44,13 @@ class RedactionPreviewRequest(_PreviewModel):
         max_length=256,
         description='Unconditional staff covers on the upright page frame; never whitelisted.',
         repr=False,
+    )
+    auto_adjust_documents: StrictBool | None = Field(
+        default=None,
+        description=(
+            'Automatically detect document outlines and adjust perspective, skew, and tilt '
+            'during preview. Omitted/None and True enable adjustment by default; False disables it.'
+        ),
     )
 
 
@@ -147,6 +157,7 @@ class PreviewInput(_PreviewModel):
     status: Literal['redacted', 'unchanged', 'refused']
     refusal: PreviewRefusal | None = None
     stats: PreviewStats = Field(default_factory=PreviewStats)
+    document_adjustments: list[AdjustedDocumentPage] | None = None
 
 
 class RedactionPreviewResponse(_PreviewModel):

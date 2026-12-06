@@ -458,6 +458,14 @@ class RedactionConfig(BaseModel):
         max_length=256,
         description='Reserved private-data field names represented as {_{key}_} placeholders.',
     )
+    auto_adjust_documents: StrictBool | None = Field(
+        default=None,
+        description=(
+            'Automatically detect document outlines and adjust perspective, skew, and tilt '
+            'before visual redaction. Omitted/None and True enable adjustment by default; '
+            'False disables it.'
+        ),
+    )
 
 
 class Message(BaseModel):

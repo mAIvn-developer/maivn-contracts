@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-05
+
+### Added
+- `DocumentAdjustmentRequest`, `DocumentAdjustmentResponse`, `AdjustedDocumentItem`, and `AdjustedDocumentPage` (`kind` in `none`, `deskew`, `quad`, `quad_full`, `crease`) for pre-run document outline, skew, tilt, corner/edge, and unfolded-crease rectification (`POST /v1/document-adjustments`).
+- Optional `auto_adjust_documents` (`StrictBool | None`, default enabled when omitted or `True`) on `RedactionConfig` and `RedactionPreviewRequest`, plus per-page `document_adjustments` metadata on `PreviewInput`.
+
 ## [0.1.8] - 2026-11-27
 
 ### Added

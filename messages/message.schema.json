@@ -342,6 +342,14 @@
             "minLength": 1,
             "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
           }
+        },
+        "auto_adjust_documents": {
+          "anyOf": [
+            {"type": "boolean"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Automatically detect document outlines and adjust perspective, skew, and tilt before visual redaction. Enabled by default unless explicitly set to false."
         }
       },
       "description": "Presence of this object marks the redacted-message boundary. Attachments on this message inherit the same redaction config and are floored to secure processing by the resource plane."

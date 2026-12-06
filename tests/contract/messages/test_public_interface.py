@@ -21,10 +21,14 @@ from maivn_contracts.messages import (
 def test_public_interface_exports_are_pinned() -> None:
     """Expose the pinned public messages module exports."""
     assert set(messages.__all__) == {
+        'AdjustedDocumentItem',
+        'AdjustedDocumentPage',
         'Attachment',
         'AttachmentStorageRef',
         'ContentBlock',
         'CoverRegion',
+        'DocumentAdjustmentRequest',
+        'DocumentAdjustmentResponse',
         'DocumentContentBlock',
         'ImageContentBlock',
         'KnownPrivateData',
