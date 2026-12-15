@@ -53,6 +53,8 @@ def test_public_interface_exports_are_pinned() -> None:
         'PlanningChoice',
         'PlanningTier',
         'ReferenceInstructions',
+        'RunWhenChoice',
+        'RunWhenGate',
         'TemplateMessageBinding',
         'HostedToolExecution',
         'ToolExecution',

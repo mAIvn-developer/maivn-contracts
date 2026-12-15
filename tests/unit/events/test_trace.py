@@ -670,6 +670,21 @@ def test_a_malformed_decision_keeps_only_the_fields_it_can_vouch_for() -> None:
     assert third.started_at == 'not-a-timestamp'
 
 
+@pytest.mark.parametrize('origin', ['tool', 'gate'])
+def test_decide_tool_and_run_when_gate_decisions_keep_their_origin(origin: str) -> None:
+    """A ``decide`` tool call or an automation's run-when gate reads as its own origin."""
+    events = [
+        _event(1, 'assignment_received'),
+        _decision(2, ts='2026-07-13T22:00:02.500000+00:00', origin=origin, duration_ms=5),
+        _event(3, 'final'),
+    ]
+
+    trace = assemble_session_trace(events, session_id=_PARENT)
+    decision = next(child for child in trace.root.children if child.kind == 'decision')
+
+    assert decision.detail == {'model': 'jev-1.13.0', 'duration_ms': 5, 'origin': origin}
+
+
 def test_a_failed_decision_is_a_failed_node() -> None:
     """A decision call that failed must not read as a success."""
     events = [
@@ -1314,7 +1329,7 @@ def test_routing_precedes_its_model_call_when_both_share_one_timestamp() -> None
             ts='2026-07-13T22:00:02Z',
         ),
         # The chunk carries turn_index, which is what puts a model node in the
-        # tree — before the synthesis routing below folds. Without this the
+        # tree â€” before the synthesis routing below folds. Without this the
         # model node is created after routing and the ordering looks fine
         # whether or not the bug is present.
         _event(

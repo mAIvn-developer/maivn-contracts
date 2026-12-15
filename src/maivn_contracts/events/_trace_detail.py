@@ -79,7 +79,7 @@ _HOOK_DETAIL_KEYS = ('name', 'stage', 'status', 'target_type')
 # A decision step says THAT a decision model ran, which one, for how long and on
 # whose behalf - never its question, inputs, choices or verdict (owner ruling
 # 2026-10-22). The payload is closed upstream; this allowlist keeps it closed here.
-_DECISION_ORIGINS = frozenset({'platform', 'sdk'})
+_DECISION_ORIGINS = frozenset({'platform', 'sdk', 'tool', 'gate'})
 
 _ASPECT_DETAIL_KEYS = (
     'mode',

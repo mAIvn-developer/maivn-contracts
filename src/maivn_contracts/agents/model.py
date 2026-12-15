@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from importlib import import_module
-from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, cast
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, TypeAlias, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, model_validator
 
@@ -53,6 +53,21 @@ class _WebhookEndpointModeError(ValueError):
         """Build the invalid webhook endpoint mode error."""
         message = 'webhook_endpoint is only valid for webhook execution mode'
         super().__init__(message)
+
+
+class _RunWhenGateError(ValueError):
+    """Raised when a run-when gate names inconsistent choice keys."""
+
+    _MESSAGES: ClassVar[dict[str, str]] = {
+        'duplicate_choice': 'choice keys must be unique',
+        'duplicate_run_when': 'run_when keys must be unique',
+        'unknown_run_when': 'run_when keys must name declared choices',
+        'never_skips': 'run_when must leave at least one choice that skips',
+    }
+
+    def __init__(self, problem: str) -> None:
+        """Build the inconsistent run-when gate error."""
+        super().__init__(self._MESSAGES[problem])
 
 
 class _ToolExecutionModeError(ValueError):
@@ -358,6 +373,64 @@ class ToolSnapshot(ToolSafetyLabels):
     )
 
 
+class RunWhenChoice(BaseModel):
+    """One declared answer to a run-when gate question."""
+
+    model_config = ConfigDict(extra='forbid', frozen=True)
+
+    key: StrictStr = Field(..., min_length=1, max_length=128, description='Stable choice key.')
+    description: StrictStr = Field(
+        ..., min_length=1, max_length=2048, description='What this choice means.'
+    )
+
+
+class RunWhenGate(BaseModel):
+    """Optional decision answered before a trigger-launched run starts its agent.
+
+    The platform decision model answers ``question`` about the triggering event. When
+    it answers, confidently, a choice outside ``run_when``, the launch finishes as
+    skipped and no agent run happens. An undecided or unavailable answer runs the
+    agent as before (fail open).
+    """
+
+    model_config = ConfigDict(extra='forbid', frozen=True)
+
+    question: StrictStr = Field(
+        ...,
+        min_length=1,
+        max_length=4096,
+        description='Categorical question about the triggering event.',
+    )
+    choices: list[RunWhenChoice] = Field(
+        ...,
+        min_length=2,
+        max_length=32,
+        description='Declared answers, with unique keys.',
+    )
+    run_when: list[StrictStr] = Field(
+        ...,
+        min_length=1,
+        max_length=31,
+        description='Choice keys that let the agent run; any other confident answer skips.',
+    )
+
+    @model_validator(mode='after')
+    def _validate_keys(self) -> RunWhenGate:
+        keys = [choice.key for choice in self.choices]
+        problem: str | None = None
+        if len(set(keys)) != len(keys):
+            problem = 'duplicate_choice'
+        elif len(set(self.run_when)) != len(self.run_when):
+            problem = 'duplicate_run_when'
+        elif not set(self.run_when) <= set(keys):
+            problem = 'unknown_run_when'
+        elif set(self.run_when) == set(keys):
+            problem = 'never_skips'
+        if problem is not None:
+            raise _RunWhenGateError(problem)
+        return self
+
+
 class VersionOptions(BaseModel):
     """Closed subset of invocation reconstruction options."""
 
@@ -398,6 +471,13 @@ class VersionOptions(BaseModel):
     allowed_system_tools: list[StrictStr] | None = Field(
         default=None,
         description='System tool allowlist captured from session-start configuration.',
+    )
+    run_when: RunWhenGate | None = Field(
+        default=None,
+        # Omitted when unset, so every version dumped before this field existed
+        # serializes byte-identically (its population hash included).
+        exclude_if=lambda value: value is None,
+        description='Optional decision gate answered before a trigger-launched run starts.',
     )
 
 

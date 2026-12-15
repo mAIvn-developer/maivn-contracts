@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-13
+
+### Added
+
+- Trigger definitions can use a `run_when` gate to decide whether to start a run.
+  `RunWhenGate` validates that each selected key names a distinct `RunWhenChoice`
+  and that at least one choice can skip the run.
+- Decision traces now accept `tool` and `gate` as origins.
+
 ## [0.1.9] - 2026-12-05
 
 ### Added
