@@ -172,13 +172,13 @@ def test_load_trigger_schema_exposes_connection_and_data_event_sources() -> None
     assert connection['properties']['event_type']['pattern'] == '^[a-z][a-z0-9_.-]{0,127}$'
     email = schema['$defs']['emailToInvokeSource']
     assert email['additionalProperties'] is False
-    assert email['required'] == ['kind', 'phase', 'connection_id', 'sender_allowlist']
+    assert email['required'] == ['kind', 'phase', 'connection_id']
     assert email['properties']['kind']['const'] == 'email_to_invoke'
     assert email['properties']['phase']['const'] == 'phase_2'
     assert email['properties']['connection_id']['maxLength'] == CONNECTION_ID_MAX_LENGTH
     assert email['properties']['connection_id']['pattern'] == '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$'
     sender_allowlist = email['properties']['sender_allowlist']
-    assert sender_allowlist['minItems'] == 1
+    assert 'minItems' not in sender_allowlist
     assert sender_allowlist['maxItems'] == EMAIL_SENDER_ALLOWLIST_MAX_LENGTH
     assert sender_allowlist['uniqueItems'] is True
     assert sender_allowlist['items']['maxLength'] == EMAIL_ADDRESS_MAX_LENGTH

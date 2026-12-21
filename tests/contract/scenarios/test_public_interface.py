@@ -17,6 +17,7 @@ from maivn_contracts.scenarios import (
     load_trigger_fire_schema,
     load_trigger_invocation_schema,
     load_trigger_schema,
+    templates,
 )
 
 if TYPE_CHECKING:
@@ -42,6 +43,7 @@ def test_public_interface_exports_are_pinned() -> None:
         'DiscordMessageOutputBinding',
         'DiscordMessageTarget',
         'EmailToInvokeSource',
+        'EmailAttachmentFilter',
         'EmailReplyOutputBinding',
         'EventEmissionOutputBinding',
         'ExternalConnectionEventSource',
@@ -261,3 +263,11 @@ def test_the_json_schema_admits_exactly_the_output_kinds_the_models_do() -> None
         schema_kinds.add(cast('str', member['properties']['kind']['const']))
 
     assert schema_kinds == model_kinds
+
+
+def test_template_module_exposes_email_wrapping() -> None:
+    """Pin the shared untrusted-email wrapping that hosted and served runs both use."""
+    assert callable(templates.is_email_event)
+    assert callable(templates.render_email_event_template)
+    assert callable(templates.email_event_text)
+    assert isinstance(templates.EMAIL_UNTRUSTED_NOTICE, str)

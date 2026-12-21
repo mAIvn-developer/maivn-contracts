@@ -1244,6 +1244,49 @@ def test_trace_model_call_inherits_the_selected_public_model() -> None:
     assert exchange.detail['model'] == 'served-model'
 
 
+def test_a_picture_route_record_does_not_take_the_model_label_from_the_next_call() -> None:
+    """A routing record that names no chat model is not where a model call's label comes from."""
+    events = [
+        _event(1, 'assignment_received'),
+        _event(2, 'model_routing', payload={'mode': 'auto', 'model': 'chosen-model'}),
+        _event(3, 'system_tool_start', payload={'tool_name': 'generate_image_artifacts'}),
+        _event(
+            4,
+            'model_routing',
+            payload={
+                'mode': 'image_route',
+                'scope': 'system_tool',
+                'tool_name': 'generate_image_artifacts',
+                'served_provider': 'google',
+                'served_model': 'picture-model',
+                'chain': ['google/picture-model'],
+            },
+        ),
+        _event(
+            5,
+            'system_tool_complete',
+            payload={'tool_name': 'generate_image_artifacts', 'status': 'completed'},
+        ),
+        _event(
+            6,
+            'progress_update',
+            payload={'stage': 'model_call_started', 'turn_index': 1, 'model_call_id': 'call-2'},
+        ),
+        _event(7, 'final'),
+    ]
+
+    trace = assemble_session_trace(events, session_id=_PARENT)
+
+    exchange = next(child for child in trace.root.children if child.kind == 'model')
+    assert exchange.detail['model'] == 'chosen-model'
+    picture = [
+        child
+        for child in trace.root.children
+        if child.kind == 'routing' and child.detail.get('mode') == 'image_route'
+    ]
+    assert [child.detail.get('served_model') for child in picture] == ['picture-model']
+
+
 def test_child_trace_orders_routing_before_model_call_by_event_time() -> None:
     """Delayed cross-session delivery cannot invert the public execution story."""
     events = [

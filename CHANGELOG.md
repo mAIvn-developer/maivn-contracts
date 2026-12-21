@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-21
+
+### Added
+
+- Optional filter fields and `EmailAttachmentFilter` on `EmailToInvokeSource` in the trigger scenario schema and Python contracts.
+- Shared marking helper for email text originating from external senders.
+
+### Fixed
+
+- Trace model-call labeling selects the latest routing record that chose a chat model.
+
 ## [0.1.10] - 2026-12-13
 
 ### Added

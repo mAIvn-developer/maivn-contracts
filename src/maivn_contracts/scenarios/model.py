@@ -66,6 +66,31 @@ EmailSenderPattern: TypeAlias = Annotated[
 ]
 
 
+# Recipients use the same address grammar as senders.
+EmailRecipientPattern: TypeAlias = EmailSenderPattern
+# A keyword is trimmed and holds no control characters (C0, DEL or C1, as the database
+# refuses), so the stored value is what is compared.
+EmailKeyword: TypeAlias = Annotated[
+    StrictStr,
+    Field(
+        min_length=1,
+        max_length=120,
+        pattern=r'^[^\s\x00-\x1f\x7f-\x9f](?:[^\x00-\x1f\x7f-\x9f]*[^\s\x00-\x1f\x7f-\x9f])?$',
+    ),
+]
+EmailContentType: TypeAlias = Annotated[
+    StrictStr,
+    Field(
+        min_length=3,
+        max_length=255,
+        pattern=r'^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/(?:[a-z0-9][a-z0-9!#$&^_.+-]{0,126}|\*)$',
+    ),
+]
+EmailAttachmentBytes: TypeAlias = Annotated[int, Field(ge=1, le=26214400, strict=True)]
+EmailAttachmentPresence: TypeAlias = Literal['required', 'forbidden']
+EmailMatchMode: TypeAlias = Literal['all', 'any']
+
+
 class _ScheduleSelectorError(ValueError):
     """Raised when a schedule source has zero or multiple selectors."""
 
@@ -90,6 +115,42 @@ class _DuplicateEmailSenderError(ValueError):
     def __init__(self) -> None:
         """Build the duplicate sender-selector error."""
         message = 'sender_allowlist entries must be distinct'
+        super().__init__(message)
+
+
+class _EmailSenderRuleError(ValueError):
+    """Raised when an email trigger does not pick exactly one sender rule."""
+
+    def __init__(self) -> None:
+        """Build the sender-rule error."""
+        message = 'Use exactly one of a non-empty sender_allowlist or any_authenticated_sender'
+        super().__init__(message)
+
+
+class _EmailAttachmentRangeError(ValueError):
+    """Raised when an attachment filter has a minimum above its maximum."""
+
+    def __init__(self) -> None:
+        """Build the attachment size-range error."""
+        message = 'min_bytes must not be above max_bytes'
+        super().__init__(message)
+
+
+class _EmailForbiddenAttachmentError(ValueError):
+    """Raised when a forbidden-attachment filter also sets constraints."""
+
+    def __init__(self) -> None:
+        """Build the forbidden-attachment error."""
+        message = 'presence forbidden allows no other attachment field'
+        super().__init__(message)
+
+
+class _EmailEmptyAttachmentFilterError(ValueError):
+    """Raised when an attachment filter sets neither presence nor any constraint."""
+
+    def __init__(self) -> None:
+        """Build the empty-attachment-filter error."""
+        message = 'an attachment filter needs presence or at least one constraint; omit it instead'
         super().__init__(message)
 
 
@@ -229,8 +290,64 @@ class ExternalConnectionEventSource(BaseModel):
         return result
 
 
+class EmailAttachmentFilter(BaseModel):
+    """Attachment rule of an email trigger; constraints without presence mean required."""
+
+    model_config = ConfigDict(extra='forbid', frozen=True)
+
+    presence: EmailAttachmentPresence | None = Field(
+        default=None,
+        description='Whether the email must carry at least one matching attachment or none.',
+    )
+    content_types: tuple[EmailContentType, ...] = Field(
+        default=(),
+        max_length=16,
+        description='Lowercase type/subtype or type/* values; any one is enough.',
+    )
+    min_bytes: EmailAttachmentBytes | None = Field(
+        default=None,
+        description='Smallest accepted attachment size in bytes.',
+    )
+    max_bytes: EmailAttachmentBytes | None = Field(
+        default=None,
+        description='Largest accepted attachment size in bytes.',
+    )
+
+    @model_validator(mode='after')
+    def _validate_constraints(self) -> EmailAttachmentFilter:
+        has_constraint = bool(self.content_types) or (
+            self.min_bytes is not None or self.max_bytes is not None
+        )
+        if self.presence is None and not has_constraint:
+            raise _EmailEmptyAttachmentFilterError
+        if self.presence == 'forbidden' and has_constraint:
+            raise _EmailForbiddenAttachmentError
+        if (
+            self.min_bytes is not None
+            and self.max_bytes is not None
+            and self.min_bytes > self.max_bytes
+        ):
+            raise _EmailAttachmentRangeError
+        return self
+
+    @model_serializer(mode='wrap')
+    def serialize_filter(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN201
+        """Keep unset constraints off the wire."""
+        # A return annotation replaces the typed serialization schema with a generic dict.
+        result = cast('dict[str, Any]', handler(self))
+        if self.presence is None:
+            result.pop('presence', None)
+        if not self.content_types:
+            result.pop('content_types', None)
+        if self.min_bytes is None:
+            result.pop('min_bytes', None)
+        if self.max_bytes is None:
+            result.pop('max_bytes', None)
+        return result
+
+
 class EmailToInvokeSource(BaseModel):
-    """Phase 2 same-project project drop-zone email source."""
+    """Phase 2 same-project email source: drop-zone, forwarding or connected mailbox."""
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
@@ -244,20 +361,75 @@ class EmailToInvokeSource(BaseModel):
         description='Opaque same-project email connection selector.',
     )
     sender_allowlist: tuple[EmailSenderPattern, ...] = Field(
-        ...,
-        min_length=1,
+        default=(),
         max_length=64,
         description=(
             'Lowercase exact sender mailboxes or whole-domain wildcards '
             'authorized to fire this trigger.'
         ),
     )
+    any_authenticated_sender: StrictBool = Field(
+        default=False,
+        description='Accept any sender whose mail passes DMARC instead of an allowlist.',
+    )
+    recipients: tuple[EmailRecipientPattern, ...] = Field(
+        default=(),
+        max_length=16,
+        description='Visible To, Cc or delivered-to address patterns; any one is enough.',
+    )
+    subject_contains: tuple[EmailKeyword, ...] = Field(
+        default=(),
+        max_length=16,
+        description='Subject keywords compared case-insensitively; any one is enough.',
+    )
+    body_contains: tuple[EmailKeyword, ...] = Field(
+        default=(),
+        max_length=16,
+        description='Body keywords compared case-insensitively; any one is enough.',
+    )
+    attachments: EmailAttachmentFilter | None = Field(
+        default=None,
+        description='Optional attachment rule.',
+    )
+    folder: StrictStr | None = Field(
+        default=None,
+        min_length=1,
+        max_length=256,
+        description='Provider folder or label id; mailbox connections only.',
+    )
+    match: EmailMatchMode = Field(
+        default='all',
+        description='Whether every set condition group or any one of them must match.',
+    )
 
     @model_validator(mode='after')
-    def _validate_distinct_senders(self) -> EmailToInvokeSource:
+    def _validate_senders(self) -> EmailToInvokeSource:
         if len(set(self.sender_allowlist)) != len(self.sender_allowlist):
             raise _DuplicateEmailSenderError
+        # The sender rule decides who may spend the quota, so it is exactly one of the two.
+        if bool(self.sender_allowlist) == self.any_authenticated_sender:
+            raise _EmailSenderRuleError
         return self
+
+    @model_serializer(mode='wrap')
+    def serialize_source(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN201
+        """Keep default-valued fields off the wire so released clients see the old shape."""
+        # A return annotation replaces the typed serialization schema with a generic dict.
+        result = cast('dict[str, Any]', handler(self))
+        if not self.sender_allowlist:
+            result.pop('sender_allowlist', None)
+        if not self.any_authenticated_sender:
+            result.pop('any_authenticated_sender', None)
+        for name in ('recipients', 'subject_contains', 'body_contains'):
+            if not getattr(self, name):
+                result.pop(name, None)
+        if self.attachments is None:
+            result.pop('attachments', None)
+        if self.folder is None:
+            result.pop('folder', None)
+        if self.match == 'all':
+            result.pop('match', None)
+        return result
 
 
 class SLATimerSource(BaseModel):

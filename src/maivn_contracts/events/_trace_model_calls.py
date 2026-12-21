@@ -235,7 +235,16 @@ def _fold_model_started(node: TraceNode, event: Event) -> None:
             del node.children[index]
             break
     node.children.append(exchange)
-    routing = next((child for child in reversed(node.children) if child.kind == 'routing'), None)
+    # The latest routing record that chose a chat model. A record of another kind (the
+    # image model a tool used) names no `model` and must not hide the one that does.
+    routing = next(
+        (
+            child
+            for child in reversed(node.children)
+            if child.kind == 'routing' and child.detail.get('model')
+        ),
+        None,
+    )
     routed_model = event.payload.get('model') or (
         None if routing is None else routing.detail.get('model')
     )
