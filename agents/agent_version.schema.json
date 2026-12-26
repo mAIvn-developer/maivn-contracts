@@ -738,6 +738,10 @@
           "items": {
             "$ref": "#/$defs/toolDependencyEdge"
           }
+        },
+        "final_tool": {
+          "type": "boolean",
+          "description": "Whether the tool is a final step that can release a trigger run's output."
         }
       }
     },

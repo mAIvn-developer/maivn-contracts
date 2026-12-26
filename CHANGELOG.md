@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-25
+
+### Added
+
+- `ToolSnapshot.final_tool` marks a tool of an agent version as a final step. It is left out
+  when unset, so existing versions serialize as before.
+
+### Changed
+
+- `ToolSafetyLabels.requires_approval` is now also true for an ordinary tool whose
+  `approval_policy` is `'ask'` or `'deny'`. Before, only privileged tools needed an approval.
+
 ## [0.1.11] - 2026-12-21
 
 ### Added

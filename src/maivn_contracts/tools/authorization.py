@@ -22,14 +22,19 @@ class ToolSafetyLabels(BaseModel):
         default=None,
         exclude_if=lambda value: value is None,
         description=(
-            'Caller-authored privileged-tool policy. Omitted means deny; '
-            'allow is an explicit opt-out.'
+            "Caller-authored approval policy. 'ask' and 'deny' apply to every tool. "
+            'Omitted means deny for a privileged tool; allow is an explicit opt-out.'
         ),
     )
 
     @property
     def requires_approval(self) -> bool:
-        """Ordinary explicit registrations remain authorized; privilege needs approval."""
-        return self.destructive is True or bool(
-            PRIVILEGED_TOOL_PERMISSIONS.intersection(self.permissions or ())
+        """Whether a call needs approval unless the policy is 'allow'.
+
+        True for every privileged tool, and for any tool whose author chose 'ask' or 'deny'.
+        """
+        return (
+            self.approval_policy in {'ask', 'deny'}
+            or self.destructive is True
+            or bool(PRIVILEGED_TOOL_PERMISSIONS.intersection(self.permissions or ()))
         )

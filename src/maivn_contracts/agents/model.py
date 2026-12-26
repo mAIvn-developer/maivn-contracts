@@ -371,6 +371,13 @@ class ToolSnapshot(ToolSafetyLabels):
         max_length=256,
         description='Immutable tool outputs injected into this tool by argument name.',
     )
+    final_tool: StrictBool | None = Field(
+        default=None,
+        # Omitted when unset, so a version captured before this field existed keeps its
+        # exact serialization, its population hash included. False means the same as unset.
+        exclude_if=lambda value: not value,
+        description="Whether the tool is a final step that can release a trigger run's output.",
+    )
 
 
 class RunWhenChoice(BaseModel):
