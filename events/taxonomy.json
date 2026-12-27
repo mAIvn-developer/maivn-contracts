@@ -1,14 +1,7 @@
 {
   "_meta": {
     "name": "maivn canonical event taxonomy",
-    "version": "0.1.0",
-    "sources": [
-      "corpus:01-platform-v2-blueprint#3",
-      "corpus:02-event-and-trigger-plane#11.2",
-      "corpus:03-maivn-alpha-product-blueprint#6.2",
-      "legacy:libraries/maivn-shared/src/maivn_shared/core/events.py",
-      "legacy:services/maivn-server/src/maivn_server/domain/entities/webhook.py"
-    ]
+    "version": "0.1.0"
   },
   "internal": {
     "description": "v1 internal event-name superset, including direct event names and enrichment phase values.",

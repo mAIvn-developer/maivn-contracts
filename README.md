@@ -1,7 +1,8 @@
 # maivn-contracts
 
-`maivn-contracts` contains the typed wire models, JSON Schemas, loaders, and
-validators shared by mAIvn services and the Python SDK.
+The message formats shared by the [mAIvn SDK](https://github.com/mAIvn-developer/maivn) and the mAIvn platform: typed Python models, JSON Schemas and validators.
+
+**Building an agent? You want [maivn](https://github.com/mAIvn-developer/maivn).** It installs this package for you. Use this one directly only if you read or check mAIvn events and messages in your own code.
 
 ## Install
 
