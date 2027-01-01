@@ -76,6 +76,7 @@
       "description": "Optional JSON Schema object for tool results. Dynamic schema keywords and property names are intentionally open inside this field.",
       "additionalProperties": {}
     },
+    "approval_group": {"$ref": "#/$defs/approvalGroup"},
     "model_constructor": {
       "type": "boolean",
       "description": "True when this SDK function tool constructs a Pydantic model."
@@ -279,9 +280,29 @@
         "propertyName": "kind"
       }
     },
+    "approvalGroup": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+      "description": "Ready SDK actions the developer explicitly allows a person to approve together."
+    },
     "functionToolSpec": {
       "type": "object",
       "additionalProperties": false,
+      "if": {
+        "required": ["approval_group"],
+        "properties": {"approval_group": {"type": "string"}}
+      },
+      "then": {
+        "required": ["approval_policy"],
+        "properties": {
+          "namespace": {"const": "sdk"},
+          "approval_policy": {"const": "ask"},
+          "model_constructor": {"const": false},
+          "interrupt_dependencies": {
+            "items": {"properties": {"approval_choice": {"type": "null"}}}
+          }
+        }
+      },
       "required": [
         "tool_id",
         "kind",
@@ -343,6 +364,7 @@
           "description": "Optional JSON Schema object for tool results.",
           "additionalProperties": {}
         },
+        "approval_group": {"$ref": "#/$defs/approvalGroup"},
         "model_constructor": {
           "type": "boolean",
           "description": "True when this SDK function tool constructs a Pydantic model."
@@ -454,6 +476,51 @@
           "additionalProperties": {},
           "default": {
             "type": "string"
+          }
+        },
+        "approval_choice": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Exact developer-selected response label for an approval question."
+        }
+      },
+      "if": {
+        "required": [
+          "approval_choice"
+        ],
+        "properties": {
+          "approval_choice": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "response_schema"
+        ],
+        "properties": {
+          "response_schema": {
+            "required": [
+              "type",
+              "enum"
+            ],
+            "properties": {
+              "type": {
+                "const": "string"
+              },
+              "enum": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
           }
         }
       }

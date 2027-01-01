@@ -54,6 +54,7 @@ def test_load_tool_spec_schema_exposes_function_mcp_and_system_kinds() -> None:
         'permissions',
         'destructive',
         'approval_policy',
+        'approval_group',
         'tool_id',
         'kind',
         'namespace',

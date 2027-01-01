@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-30
+
+### Added
+
+- An action can name the exact choice that approves it with
+  `approval_choice`. The choices must include a way to decline.
+- `approval_group` lets eligible SDK actions share a review once all
+  their inputs are ready. Both new fields are optional.
+
 ## [0.1.12] - 2026-12-25
 
 ### Added

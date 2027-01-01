@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal, TypeAlias
+from typing import Annotated, Any, Literal, TypeAlias, cast
+from unicodedata import normalize
 
 from pydantic import (
     BaseModel,
@@ -152,6 +153,43 @@ class ToolArgumentDependency(BaseModel):
         default_factory=lambda: {'type': 'string'},
         description='Stored JSON Schema used to validate the human answer.',
     )
+    approval_choice: StrictStr | None = Field(
+        default=None,
+        min_length=1,
+        exclude_if=lambda value: value is None,
+        description='Exact developer-selected response label for an approval question.',
+    )
+
+    @model_validator(mode='after')
+    def _validate_approval_choice(self) -> ToolArgumentDependency:
+        if self.approval_choice is not None and not self._valid_choice_list():
+            message = 'approval_choice needs one exact label and a distinct way to decline'
+            raise ValueError(message)
+        return self
+
+    def _valid_choice_list(self) -> bool:
+        options = self.response_schema.get('enum')
+        if self.response_schema.get('type') != 'string' or not isinstance(options, list):
+            return False
+        labels: set[str] = set()
+        for option in cast('list[object]', options):
+            if not isinstance(option, str) or not option.strip():
+                return False
+            # Reject visually ambiguous configurations, never normalize an answer into consent.
+            label = normalize('NFKC', option).strip().casefold()
+            if label in labels:
+                return False
+            labels.add(label)
+        return len(labels) > 1 and self.approval_choice in options
+
+    def matches_approval_choice(self, answer: object) -> bool:
+        """Compare a response label only. The actual call still needs its own approval."""
+        return (
+            self.approval_choice is not None
+            and type(answer) is str
+            and answer == self.approval_choice
+            and self._valid_choice_list()
+        )
 
 
 class FunctionToolSpec(ToolSpec):
@@ -201,6 +239,26 @@ class FunctionToolSpec(ToolSpec):
         default=None,
         description='Human-owned arguments resolved through durable interrupt checkpoints.',
     )
+
+    approval_group: StrictStr | None = Field(
+        default=None,
+        min_length=1,
+        pattern=r'^[A-Za-z_][A-Za-z0-9_-]*$',
+        exclude_if=lambda value: value is None,
+        description='SDK actions a person can review together once all inputs are ready.',
+    )
+
+    @model_validator(mode='after')
+    def _reviewable_group(self) -> FunctionToolSpec:
+        if self.approval_group is not None and (
+            self.namespace != 'sdk'
+            or self.approval_policy != 'ask'
+            or self.model_constructor
+            or any(q.approval_choice is not None for q in self.interrupt_dependencies or ())
+        ):
+            message = 'An approval group requires SDK actions with an explicit yes or no review.'
+            raise ValueError(message)
+        return self
 
     @model_validator(mode='after')
     def _unique_argument_producer_paths(self) -> FunctionToolSpec:
@@ -333,6 +391,10 @@ class ToolCall(BaseModel):
 
     # Runtime-only approval capability. Never accepted from JSON or serialized to clients.
     _authorization: object | None = PrivateAttr(default=None)
+    _review_id: str | None = PrivateAttr(default=None)
+    # Routing is supplied by the engine only. Model input and saved ToolCall
+    # payloads can neither select producers nor assert an approval.
+    _dependency_sources: dict[str, dict[str, str | None]] | None = PrivateAttr(default=None)
 
     call_id: StrictStr = Field(
         ...,
